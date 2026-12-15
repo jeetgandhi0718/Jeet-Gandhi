@@ -1,0 +1,231 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isTimestampValid(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isIntInRange(v, minVal, maxVal) {
+      return v is int && v >= minVal && v <= maxVal;
+    }
+
+    function isValidCategory(cat) {
+      return cat in ['ICC_TROPHY', 'TEST_TROPHY', 'PREMIER_LEAGUE', 'T20I_SERIES'];
+    }
+
+    function isValidFormat(fmt) {
+      return fmt in ['T20', 'ODI', 'TEST'];
+    }
+
+    function isValidCareer(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.playerName is string && data.playerName.size() >= 2 && data.playerName.size() <= 40 &&
+        data.nationality is string && data.nationality.size() >= 2 && data.nationality.size() <= 40 &&
+        data.role in ['BATTER', 'BOWLER', 'ALL_ROUNDER', 'WICKET_KEEPER'] &&
+        data.battingHand in ['RIGHT', 'LEFT'] &&
+        data.bowlingStyle in ['FAST', 'MEDIUM_PACE', 'OFF_SPIN', 'LEG_SPIN'] &&
+        data.currentClub is string && data.currentClub.size() >= 1 && data.currentClub.size() <= 60 &&
+        data.nationalTeamId is string && data.nationalTeamId.size() >= 1 && data.nationalTeamId.size() <= 40 &&
+        isIntInRange(data.seasonYear, 1, 30) &&
+        isIntInRange(data.age, 16, 45) &&
+        isIntInRange(data.battingSkill, 1, 99) &&
+        isIntInRange(data.bowlingSkill, 1, 99) &&
+        isIntInRange(data.fieldingSkill, 1, 99) &&
+        isIntInRange(data.stamina, 1, 99) &&
+        isIntInRange(data.xpPoints, 0, 1000000) &&
+        isIntInRange(data.matchesPlayed, 0, 2000) &&
+        isIntInRange(data.runsScored, 0, 200000) &&
+        isIntInRange(data.wicketsTaken, 0, 10000) &&
+        isIntInRange(data.centuries, 0, 500) &&
+        isIntInRange(data.fiveWicketHauls, 0, 500) &&
+        isIntInRange(data.morale, 0, 100) &&
+        isIntInRange(data.reputation, 0, 100) &&
+        data.contractLeague is string && data.contractLeague.size() <= 60 &&
+        data.status in ['ACTIVE', 'RETIRED'] &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidTournament(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.competitionId is string && data.competitionId.size() >= 1 && data.competitionId.size() <= 60 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        isValidCategory(data.category) &&
+        isValidFormat(data.format) &&
+        data.selectedTeamId is string && data.selectedTeamId.size() >= 1 && data.selectedTeamId.size() <= 40 &&
+        isIntInRange(data.currentRound, 0, 50) &&
+        isIntInRange(data.totalRounds, 1, 50) &&
+        isIntInRange(data.userWins, 0, 50) &&
+        isIntInRange(data.userLosses, 0, 50) &&
+        isIntInRange(data.userPoints, 0, 100) &&
+        data.leaderTeamId is string && data.leaderTeamId.size() >= 1 && data.leaderTeamId.size() <= 40 &&
+        data.status in ['ACTIVE', 'COMPLETED'] &&
+        (!('championTeamId' in data) || data.championTeamId == null || (data.championTeamId is string && data.championTeamId.size() >= 1 && data.championTeamId.size() <= 40)) &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidTrophy(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.competitionId is string && data.competitionId.size() >= 1 && data.competitionId.size() <= 60 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+        isValidCategory(data.category) &&
+        isValidFormat(data.format) &&
+        data.wonWithTeam is string && data.wonWithTeam.size() >= 2 && data.wonWithTeam.size() <= 60 &&
+        isIntInRange(data.winCount, 1, 999) &&
+        isIntInRange(data.lastWonYear, 2024, 2100) &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    function isValidPreferences(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.language in ['EN', 'HI'] &&
+        data.difficulty in ['ROOKIE', 'PRO', 'LEGEND'] &&
+        data.aiCommentaryEnabled is bool &&
+        isTimestampValid(data.createdAt) &&
+        isTimestampValid(data.updatedAt);
+    }
+
+    match /users/{userId}/careers/{careerId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(careerId);
+      allow create: if isOwner(userId) &&
+        isValidId(careerId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'playerName', 'nationality', 'role', 'battingHand', 'bowlingStyle',
+          'currentClub', 'nationalTeamId', 'seasonYear', 'age', 'battingSkill', 'bowlingSkill',
+          'fieldingSkill', 'stamina', 'xpPoints', 'matchesPlayed', 'runsScored', 'wicketsTaken',
+          'centuries', 'fiveWicketHauls', 'morale', 'reputation', 'contractLeague', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'playerName', 'nationality', 'role', 'battingHand', 'bowlingStyle',
+          'currentClub', 'nationalTeamId', 'seasonYear', 'age', 'battingSkill', 'bowlingSkill',
+          'fieldingSkill', 'stamina', 'xpPoints', 'matchesPlayed', 'runsScored', 'wicketsTaken',
+          'centuries', 'fiveWicketHauls', 'morale', 'reputation', 'contractLeague', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidCareer(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(careerId) &&
+        isValidCareer(incoming()) &&
+        existing().status != 'RETIRED' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'currentClub', 'nationalTeamId', 'seasonYear', 'age', 'battingSkill', 'bowlingSkill',
+          'fieldingSkill', 'stamina', 'xpPoints', 'matchesPlayed', 'runsScored', 'wicketsTaken',
+          'centuries', 'fiveWicketHauls', 'morale', 'reputation', 'contractLeague', 'status',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(careerId);
+    }
+
+    match /users/{userId}/tournaments/{tournamentId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(tournamentId);
+      allow create: if isOwner(userId) &&
+        isValidId(tournamentId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'competitionId', 'title', 'category', 'format', 'selectedTeamId',
+          'currentRound', 'totalRounds', 'userWins', 'userLosses', 'userPoints',
+          'leaderTeamId', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'competitionId', 'title', 'category', 'format', 'selectedTeamId',
+          'currentRound', 'totalRounds', 'userWins', 'userLosses', 'userPoints',
+          'leaderTeamId', 'status', 'championTeamId', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTournament(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(tournamentId) &&
+        isValidTournament(incoming()) &&
+        existing().status != 'COMPLETED' &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'currentRound', 'userWins', 'userLosses', 'userPoints', 'leaderTeamId',
+          'status', 'championTeamId', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(tournamentId);
+    }
+
+    match /users/{userId}/trophies/{trophyId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(trophyId);
+      allow create: if isOwner(userId) &&
+        isValidId(trophyId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'competitionId', 'title', 'category', 'format', 'wonWithTeam',
+          'winCount', 'lastWonYear', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'competitionId', 'title', 'category', 'format', 'wonWithTeam',
+          'winCount', 'lastWonYear', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidTrophy(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(trophyId) &&
+        isValidTrophy(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'wonWithTeam', 'winCount', 'lastWonYear', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(trophyId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow create: if isOwner(userId) &&
+        isValidId(settingId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'language', 'difficulty', 'aiCommentaryEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'language', 'difficulty', 'aiCommentaryEnabled', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPreferences(incoming());
+      allow update: if isOwner(userId) &&
+        isValidId(settingId) &&
+        isValidPreferences(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'language', 'difficulty', 'aiCommentaryEnabled', 'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+  }
+}

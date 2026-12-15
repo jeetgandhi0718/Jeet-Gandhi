@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "CareerProfile": {
+      "title": "CareerProfile",
+      "description": "User's custom cricketer career progression and statistics.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "playerName": { "type": "string", "description": "Cricketer display name" },
+        "nationality": { "type": "string", "description": "Represented country name" },
+        "role": { "type": "string", "enum": ["BATTER", "BOWLER", "ALL_ROUNDER", "WICKET_KEEPER"] },
+        "battingHand": { "type": "string", "enum": ["RIGHT", "LEFT"] },
+        "bowlingStyle": { "type": "string", "enum": ["FAST", "MEDIUM_PACE", "OFF_SPIN", "LEG_SPIN"] },
+        "currentClub": { "type": "string", "description": "Current domestic or franchise club" },
+        "nationalTeamId": { "type": "string", "description": "National team identifier" },
+        "seasonYear": { "type": "integer" },
+        "age": { "type": "integer" },
+        "battingSkill": { "type": "integer" },
+        "bowlingSkill": { "type": "integer" },
+        "fieldingSkill": { "type": "integer" },
+        "stamina": { "type": "integer" },
+        "xpPoints": { "type": "integer" },
+        "matchesPlayed": { "type": "integer" },
+        "runsScored": { "type": "integer" },
+        "wicketsTaken": { "type": "integer" },
+        "centuries": { "type": "integer" },
+        "fiveWicketHauls": { "type": "integer" },
+        "morale": { "type": "integer" },
+        "reputation": { "type": "integer" },
+        "contractLeague": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "RETIRED"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": [
+        "userId", "playerName", "nationality", "role", "battingHand", "bowlingStyle",
+        "currentClub", "nationalTeamId", "seasonYear", "age", "battingSkill", "bowlingSkill",
+        "fieldingSkill", "stamina", "xpPoints", "matchesPlayed", "runsScored", "wicketsTaken",
+        "centuries", "fiveWicketHauls", "morale", "reputation", "contractLeague", "status",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "TournamentSave": {
+      "title": "TournamentSave",
+      "description": "Saved tournament, World Cup, Test trophy, or Premier League campaign.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "competitionId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["ICC_TROPHY", "TEST_TROPHY", "PREMIER_LEAGUE", "T20I_SERIES"] },
+        "format": { "type": "string", "enum": ["T20", "ODI", "TEST"] },
+        "selectedTeamId": { "type": "string" },
+        "currentRound": { "type": "integer" },
+        "totalRounds": { "type": "integer" },
+        "userWins": { "type": "integer" },
+        "userLosses": { "type": "integer" },
+        "userPoints": { "type": "integer" },
+        "leaderTeamId": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "COMPLETED"] },
+        "championTeamId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "competitionId", "title", "category", "format", "selectedTeamId",
+        "currentRound", "totalRounds", "userWins", "userLosses", "userPoints",
+        "leaderTeamId", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "TrophyRecord": {
+      "title": "TrophyRecord",
+      "description": "Unlocked ICC, Test bilateral, or Premier League trophy.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "competitionId": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["ICC_TROPHY", "TEST_TROPHY", "PREMIER_LEAGUE", "T20I_SERIES"] },
+        "format": { "type": "string", "enum": ["T20", "ODI", "TEST"] },
+        "wonWithTeam": { "type": "string" },
+        "winCount": { "type": "integer" },
+        "lastWonYear": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "competitionId", "title", "category", "format", "wonWithTeam",
+        "winCount", "lastWonYear", "createdAt", "updatedAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "User language, difficulty, and AI commentary settings.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "language": { "type": "string", "enum": ["EN", "HI"] },
+        "difficulty": { "type": "string", "enum": ["ROOKIE", "PRO", "LEGEND"] },
+        "aiCommentaryEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "language", "difficulty", "aiCommentaryEnabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/careers/{careerId}": {
+      "schema": { "$ref": "#/entities/CareerProfile" },
+      "description": "Per-user cricketer career profiles"
+    },
+    "/users/{userId}/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/TournamentSave" },
+      "description": "Per-user saved tournaments and leagues"
+    },
+    "/users/{userId}/trophies/{trophyId}": {
+      "schema": { "$ref": "#/entities/TrophyRecord" },
+      "description": "Per-user unlocked cricket trophies"
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "Per-user app language and gameplay preferences"
+    }
+  }
+}

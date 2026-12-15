@@ -1,0 +1,6 @@
+{
+  "name": "Pavilion 26",
+  "description": "Realistic interactive cricket game with Career Mode, Training Nets, Quick Play, World Cups, T20Is, ICC and Test trophies, and global premier leagues.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
